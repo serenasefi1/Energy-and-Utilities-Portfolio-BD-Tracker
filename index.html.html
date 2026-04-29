@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NH BD Stakeholder Tracker</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Arial,sans-serif;font-size:13px;background:#f0f2f5;color:#1a1a1a}
+  :root{--navy:#132E53;--teal:#039FB8;--yellow:#DEE22A;--light:#f0f2f5;--white:#fff;--border:#dde1e7;--red:#d9534f;--green:#3a7d44;--orange:#e07b2a;--grey:#888}
+
+  /* TOOLBAR */
+  #toolbar{background:var(--navy);padding:0 18px;display:flex;align-items:center;gap:16px;height:52px;position:sticky;top:0;z-index:100}
+  #logo{font-size:15px;font-weight:700;color:#fff;letter-spacing:1.5px;white-space:nowrap}
+  #logo span{color:var(--teal)}
+  #title{color:#c8d8e8;font-size:12px;margin-left:4px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tb-btn{background:var(--teal);color:#fff;border:none;border-radius:3px;padding:6px 13px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .tb-btn:hover{background:#027a8e}
+  .tb-btn.outline{background:transparent;border:1px solid rgba(255,255,255,0.4);color:#fff}
+  .tb-btn.outline:hover{background:rgba(255,255,255,0.1)}
+
+  /* DOC LINK BAR */
+  #docbar{background:var(--navy);border-top:1px solid rgba(255,255,255,0.1);padding:7px 18px;display:flex;align-items:center;gap:8px}
+  #docbar label{color:#a0b4c8;font-size:11px;white-space:nowrap}
+  #docbar input{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:3px;color:#fff;padding:4px 8px;font-size:11px;width:320px;outline:none}
+  #docbar input::placeholder{color:rgba(255,255,255,0.3)}
+  #docbar input:focus{border-color:var(--teal)}
+  #openDocBtn{display:none;background:var(--yellow);color:var(--navy);border:none;border-radius:3px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;text-decoration:none}
+
+  /* CONTROLS */
+  #controls{padding:14px 18px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .pill{border:1.5px solid var(--border);border-radius:20px;padding:4px 13px;font-size:11px;font-weight:600;cursor:pointer;background:#fff;color:#555;transition:all .15s}
+  .pill:hover,.pill.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+  #search{border:1.5px solid var(--border);border-radius:3px;padding:5px 10px;font-size:12px;width:220px;outline:none;background:#fff}
+  #search:focus{border-color:var(--teal)}
+
+  /* STAT CARDS */
+  #stats{padding:12px 18px;display:flex;gap:10px;flex-wrap:wrap}
+  .stat{background:#fff;border-radius:4px;border:1px solid var(--border);padding:10px 16px;min-width:130px;flex:1}
+  .stat-val{font-size:24px;font-weight:700;color:var(--navy)}
+  .stat-lbl{font-size:10px;color:var(--grey);text-transform:uppercase;letter-spacing:.6px;margin-top:2px}
+
+  /* TABLE */
+  #tableWrap{padding:0 18px 30px}
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--border);border-radius:4px;overflow:hidden}
+  thead th{background:var(--navy);color:#fff;padding:9px 10px;text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+  tbody tr.acct-row{cursor:pointer;border-bottom:1px solid var(--border);transition:background .1s}
+  tbody tr.acct-row:hover{background:#f5f8fc}
+  tbody tr.acct-row.expanded{background:#eef4f8}
+  td{padding:9px 10px;vertical-align:middle}
+  td.expand-cell{width:28px;color:var(--teal);font-size:14px;font-weight:700}
+  td .acct-name{font-weight:600;font-size:13px}
+
+  /* INLINE EDIT */
+  .editable{cursor:text;border-radius:2px;padding:1px 3px;min-width:30px;display:inline-block}
+  .editable:hover{background:#f0f7ff;outline:1px solid #c0d8f0}
+  .editable:focus{outline:2px solid var(--teal);background:#fff}
+  select.inline-sel{border:1px solid var(--border);border-radius:3px;padding:2px 4px;font-size:12px;background:#fff;cursor:pointer}
+  select.inline-sel:focus{outline:2px solid var(--teal)}
+
+  /* BADGES */
+  .badge{display:inline-block;border-radius:3px;padding:2px 7px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+  .badge-rock{background:#132E53;color:#fff}
+  .badge-pebble{background:#039FB8;color:#fff}
+  .badge-sand{background:#DEE22A;color:#132E53}
+  .badge-strong{background:#3a7d44;color:#fff}
+  .badge-good{background:#039FB8;color:#fff}
+  .badge-developing{background:#e07b2a;color:#fff}
+  .badge-newcold{background:#aaa;color:#fff}
+  .status-badge{display:inline-block;border-radius:3px;padding:2px 7px;font-size:10px;font-weight:600}
+  .s-active{background:#d4edda;color:#1a5c2a}
+  .s-inprog{background:#cce5ff;color:#0a3a6e}
+  .s-warm{background:#fff3cd;color:#7a5200}
+  .s-cold{background:#e2e3e5;color:#555}
+  .s-target{background:#f8d7da;color:#721c24}
+
+  /* NEXT ACTION */
+  .na-cell{color:var(--teal);font-size:12px;font-weight:600}
+  .na-who{font-size:10px;color:var(--grey);font-weight:400;display:block;margin-top:1px}
+
+  /* EXPAND PANEL */
+  tr.expand-panel td{padding:0;border-bottom:2px solid var(--teal)}
+  .expand-inner{background:#f5f9fc;padding:14px 18px}
+  .expand-inner h4{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--navy);margin-bottom:8px}
+  .notes-row{display:flex;align-items:flex-start;gap:8px;margin-bottom:14px}
+  .notes-row label{font-size:11px;color:var(--grey);white-space:nowrap;margin-top:4px}
+  .notes-area{border:1px solid var(--border);border-radius:3px;padding:5px 8px;font-size:12px;width:100%;min-height:36px;resize:vertical;font-family:inherit;background:#fff}
+  .notes-area:focus{outline:2px solid var(--teal)}
+
+  /* STAKEHOLDER TABLE */
+  .sk-table{width:100%;border-collapse:collapse;font-size:12px}
+  .sk-table th{background:#e4edf5;color:var(--navy);padding:6px 8px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.4px;font-weight:700}
+  .sk-table td{padding:6px 8px;border-bottom:1px solid #dde4ec;vertical-align:middle}
+  .sk-table tr:last-child td{border-bottom:none}
+  .sk-table tr:hover td{background:#edf3f8}
+  .del-btn{background:none;border:none;color:#c0392b;cursor:pointer;font-size:15px;line-height:1;padding:0 3px}
+  .del-btn:hover{color:#8b0000}
+  .add-sk-btn{margin-top:8px;background:var(--teal);color:#fff;border:none;border-radius:3px;padding:5px 11px;font-size:11px;font-weight:600;cursor:pointer}
+  .add-sk-btn:hover{background:#027a8e}
+
+  .no-sk{color:var(--grey);font-size:11px;font-style:italic;padding:6px 0}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+
+<!-- TOOLBAR -->
+<div id="toolbar">
+  <div id="logo">NORTH <span>HIGH</span>LAND</div>
+  <div id="title">E&amp;U BD Stakeholder Tracker — Cameron Portfolio 2026</div>
+  <button class="tb-btn outline" onclick="exportCSV()">Export CSV</button>
+  <button class="tb-btn" onclick="addAccount()">+ Add account</button>
+</div>
+
+<!-- DOC LINK BAR -->
+<div id="docbar">
+  <label for="docurl">2026 E&amp;U BD Strategy doc:</label>
+  <input type="text" id="docurl" placeholder="Paste URL here…" oninput="handleDocUrl(this.value)">
+  <a id="openDocBtn" target="_blank">Open doc ↗</a>
+</div>
+
+<!-- CONTROLS -->
+<div id="controls">
+  <button class="pill active" onclick="setFilter('all',this)">All</button>
+  <button class="pill" onclick="setFilter('Rock',this)">Rocks</button>
+  <button class="pill" onclick="setFilter('Pebble',this)">Pebbles</button>
+  <button class="pill" onclick="setFilter('Sand',this)">Sand</button>
+  <input type="search" id="search" placeholder="Search accounts, stakeholders, roles…" oninput="renderTable()">
+</div>
+
+<!-- STAT CARDS -->
+<div id="stats"></div>
+
+<!-- TABLE -->
+<div id="tableWrap">
+  <table id="mainTable">
+    <thead>
+      <tr>
+        <th style="width:22px"></th>
+        <th>Account</th>
+        <th>Tier</th>
+        <th>Status</th>
+        <th>Next Action</th>
+        <th>Account Notes</th>
+        <th style="width:60px;text-align:center">SHs</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+let accounts = [
+  {id:1,name:"Thames Water",tier:"Rock",status:"Active bid",notes:"Priority #1 framework. Final round in progress.",
+   stakeholders:[
+    {id:101,name:"Laurence Cramp",role:"Head of Transformation",rel:"Strong",nextAction:"Final round prep call — 12 May",notes:""},
+    {id:102,name:"Clare Schofield",role:"Change Lead",rel:"Strong",nextAction:"",notes:""}
+  ]},
+  {id:2,name:"Southern Water",tier:"Rock",status:"In progress",notes:"PQQ stage. Strong fit with change capability.",
+   stakeholders:[
+    {id:201,name:"Rachel Thomas",role:"CDO",rel:"Developing",nextAction:"",notes:""}
+  ]},
+  {id:3,name:"National Grid",tier:"Rock",status:"In progress",notes:"Existing NH relationship. Scope to expand into workforce transformation.",stakeholders:[]},
+  {id:4,name:"SSE",tier:"Pebble",status:"Warm lead",notes:"",
+   stakeholders:[
+    {id:401,name:"David Kim",role:"Head of Transformation",rel:"Developing",nextAction:"",notes:""}
+  ]},
+  {id:5,name:"EDF Energy",tier:"Pebble",status:"Target only",notes:"Nuclear decommission programme — strong fit.",stakeholders:[]},
+  {id:6,name:"Engie",tier:"Pebble",status:"Cold/future",notes:"EU parent, small UK team. Monitor for 2027.",stakeholders:[]},
+  {id:7,name:"Centrica",tier:"Pebble",status:"Warm lead",notes:"Met at Utility Week. Retail + B2B restructure underway.",
+   stakeholders:[
+    {id:701,name:"Claire Booth",role:"Director of People",rel:"Good",nextAction:"",notes:""}
+  ]},
+  {id:8,name:"E.ON UK",tier:"Pebble",status:"Target only",notes:"Retail + grid split creates change complexity.",stakeholders:[]},
+  {id:9,name:"OVO Energy",tier:"Sand",status:"Warm lead",notes:"Rapid growth, low change maturity — good fit.",stakeholders:[]},
+  {id:10,name:"Lanes Group",tier:"Sand",status:"Target only",notes:"Wastewater services. Warm intro possible.",stakeholders:[]},
+  {id:11,name:"Network Plus",tier:"Sand",status:"Cold/future",notes:"Utility contractor. Monitor for 2027.",stakeholders:[]}
+];
+
+let expandedId = null;
+let tierFilter = 'all';
+let nextId = 200;
+
+function uid(){return ++nextId}
+
+// ── FILTERS ──────────────────────────────────────────────────────────────────
+function setFilter(t, el){
+  tierFilter = t;
+  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  renderTable();
+}
+
+function getSearch(){return document.getElementById('search').value.toLowerCase().trim()}
+
+function matchesSearch(acc, q){
+  if(!q) return true;
+  if(acc.name.toLowerCase().includes(q)) return true;
+  if(acc.notes.toLowerCase().includes(q)) return true;
+  return acc.stakeholders.some(s=>
+    s.name.toLowerCase().includes(q)||s.role.toLowerCase().includes(q)||
+    s.notes.toLowerCase().includes(q)||s.nextAction.toLowerCase().includes(q)
+  );
+}
+
+function filteredAccounts(){
+  const q = getSearch();
+  return accounts.filter(a=>{
+    if(tierFilter!=='all' && a.tier!==tierFilter) return false;
+    return matchesSearch(a,q);
+  });
+}
+
+// ── STATS ─────────────────────────────────────────────────────────────────────
+function renderStats(){
+  const total = accounts.length;
+  const rocks = accounts.filter(a=>a.tier==='Rock').length;
+  const active = accounts.filter(a=>a.status==='Active bid'||a.status==='In progress').length;
+  const shs = accounts.reduce((s,a)=>s+a.stakeholders.length,0);
+  document.getElementById('stats').innerHTML=`
+    <div class="stat"><div class="stat-val">${total}</div><div class="stat-lbl">Total Accounts</div></div>
+    <div class="stat"><div class="stat-val">${rocks}</div><div class="stat-lbl">Rock Targets</div></div>
+    <div class="stat"><div class="stat-val">${active}</div><div class="stat-lbl">Active / In-flight</div></div>
+    <div class="stat"><div class="stat-val">${shs}</div><div class="stat-lbl">Stakeholders Mapped</div></div>
+  `;
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function tierBadge(t){
+  const cls={Rock:'badge-rock',Pebble:'badge-pebble',Sand:'badge-sand'}[t]||'badge-rock';
+  return `<span class="badge ${cls}">${t}</span>`;
+}
+function statusBadge(s){
+  const map={'Active bid':'s-active','In progress':'s-inprog','Warm lead':'s-warm','Cold/future':'s-cold','Target only':'s-target'};
+  return `<span class="status-badge ${map[s]||'s-cold'}">${s}</span>`;
+}
+function relBadge(r){
+  const cls={'Strong':'badge-strong','Good':'badge-good','Developing':'badge-developing','New/cold':'badge-newcold'}[r]||'badge-newcold';
+  return `<span class="badge ${cls}">${r}</span>`;
+}
+function bestNextAction(acc){
+  const shs = acc.stakeholders.filter(s=>s.nextAction);
+  if(!shs.length) return {action:'',who:''};
+  return {action:shs[0].nextAction, who:shs[0].name};
+}
+
+// ── RENDER TABLE ──────────────────────────────────────────────────────────────
+function renderTable(){
+  renderStats();
+  const list = filteredAccounts();
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML='';
+
+  list.forEach(acc=>{
+    const na = bestNextAction(acc);
+    const naCell = na.action
+      ? `<span class="na-cell">${esc(na.action)}</span><span class="na-who">${esc(na.who)}</span>`
+      : `<span style="color:#bbb;font-size:11px">—</span>`;
+    const isExp = expandedId===acc.id;
+
+    // ACCOUNT ROW
+    const tr = document.createElement('tr');
+    tr.className='acct-row'+(isExp?' expanded':'');
+    tr.dataset.id=acc.id;
+    tr.innerHTML=`
+      <td class="expand-cell">${isExp?'▼':'▶'}</td>
+      <td><span class="editable acct-name" contenteditable="true" onblur="editAcct(${acc.id},'name',this)" onclick="event.stopPropagation()">${esc(acc.name)}</span></td>
+      <td>${tierSelect(acc)}</td>
+      <td>${statusSelect(acc)}</td>
+      <td>${naCell}</td>
+      <td><span class="editable" contenteditable="true" style="font-size:12px;color:#555" onblur="editAcct(${acc.id},'notes',this)" onclick="event.stopPropagation()">${esc(acc.notes)}</span></td>
+      <td style="text-align:center;font-weight:600;color:var(--teal)">${acc.stakeholders.length}</td>
+    `;
+    tr.addEventListener('click', ()=>toggleExpand(acc.id));
+    tbody.appendChild(tr);
+
+    // EXPAND PANEL
+    if(isExp){
+      const ep = document.createElement('tr');
+      ep.className='expand-panel';
+      ep.dataset.panelFor=acc.id;
+      ep.innerHTML=`<td colspan="7"><div class="expand-inner">${expandHTML(acc)}</div></td>`;
+      tbody.appendChild(ep);
+    }
+  });
+}
+
+function tierSelect(acc){
+  return `<select class="inline-sel" onchange="editAcctVal(${acc.id},'tier',this.value)" onclick="event.stopPropagation()">
+    ${['Rock','Pebble','Sand'].map(t=>`<option${acc.tier===t?' selected':''}>${t}</option>`).join('')}
+  </select>`;
+}
+function statusSelect(acc){
+  const opts=['Active bid','In progress','Warm lead','Cold/future','Target only'];
+  return `<select class="inline-sel" onchange="editAcctVal(${acc.id},'status',this.value)" onclick="event.stopPropagation()">
+    ${opts.map(s=>`<option${acc.status===s?' selected':''}>${s}</option>`).join('')}
+  </select>`;
+}
+
+function expandHTML(acc){
+  let skRows = acc.stakeholders.length ? acc.stakeholders.map(s=>`
+    <tr>
+      <td><span class="editable" contenteditable="true" onblur="editSk(${acc.id},${s.id},'name',this)">${esc(s.name)}</span></td>
+      <td><span class="editable" contenteditable="true" onblur="editSk(${acc.id},${s.id},'role',this)">${esc(s.role)}</span></td>
+      <td>${relSelect(acc.id, s)}</td>
+      <td><span class="editable" contenteditable="true" onblur="editSk(${acc.id},${s.id},'nextAction',this)" style="color:var(--teal);font-weight:600">${esc(s.nextAction)}</span></td>
+      <td><span class="editable" contenteditable="true" onblur="editSk(${acc.id},${s.id},'notes',this)">${esc(s.notes)}</span></td>
+      <td><button class="del-btn" onclick="deleteSk(${acc.id},${s.id})" title="Remove">✕</button></td>
+    </tr>`).join('')
+  : `<tr><td colspan="6" class="no-sk">No stakeholders mapped yet</td></tr>`;
+
+  return `
+    <div class="notes-row">
+      <label>Account notes:</label>
+      <textarea class="notes-area" onblur="editAcctVal(${acc.id},'notes',this.value)">${esc(acc.notes)}</textarea>
+    </div>
+    <h4>Stakeholders</h4>
+    <table class="sk-table">
+      <thead><tr><th>Name</th><th>Role</th><th>Relationship</th><th>Next Action</th><th>Notes</th><th></th></tr></thead>
+      <tbody>${skRows}</tbody>
+    </table>
+    <button class="add-sk-btn" onclick="addStakeholder(${acc.id})">+ Add stakeholder</button>
+  `;
+}
+
+function relSelect(accId, s){
+  const opts=['Strong','Good','Developing','New/cold'];
+  return `<select class="inline-sel" onchange="editSkVal(${accId},${s.id},'rel',this.value)">
+    ${opts.map(r=>`<option${s.rel===r?' selected':''}>${r}</option>`).join('')}
+  </select>`;
+}
+
+// ── EXPAND TOGGLE ─────────────────────────────────────────────────────────────
+function toggleExpand(id){
+  expandedId = expandedId===id ? null : id;
+  renderTable();
+}
+
+// ── EDIT FUNCTIONS ────────────────────────────────────────────────────────────
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+function editAcct(id, field, el){
+  const acc = accounts.find(a=>a.id===id);
+  if(!acc) return;
+  acc[field] = el.innerText.trim();
+  renderStats();
+  // refresh na cell without full re-render
+  refreshNACell(acc);
+}
+function editAcctVal(id, field, val){
+  const acc = accounts.find(a=>a.id===id);
+  if(!acc) return;
+  acc[field] = val;
+  renderTable();
+}
+function editSk(accId, skId, field, el){
+  const acc = accounts.find(a=>a.id===accId);
+  const sk = acc && acc.stakeholders.find(s=>s.id===skId);
+  if(!sk) return;
+  sk[field] = el.innerText.trim();
+  if(field==='nextAction') refreshNACell(acc);
+}
+function editSkVal(accId, skId, field, val){
+  const acc = accounts.find(a=>a.id===accId);
+  const sk = acc && acc.stakeholders.find(s=>s.id===skId);
+  if(!sk) return;
+  sk[field] = val;
+  // re-render badge inline
+  renderTable();
+}
+function refreshNACell(acc){
+  const na = bestNextAction(acc);
+  const row = document.querySelector(`tr.acct-row[data-id="${acc.id}"] td:nth-child(5)`);
+  if(row){
+    row.innerHTML = na.action
+      ? `<span class="na-cell">${esc(na.action)}</span><span class="na-who">${esc(na.who)}</span>`
+      : `<span style="color:#bbb;font-size:11px">—</span>`;
+  }
+}
+
+// ── ADD / DELETE ──────────────────────────────────────────────────────────────
+function addAccount(){
+  const acc={id:uid(),name:"New Account",tier:"Sand",status:"Target only",notes:"",stakeholders:[]};
+  accounts.push(acc);
+  expandedId=acc.id;
+  renderTable();
+  // focus name
+  setTimeout(()=>{
+    const el=document.querySelector(`tr.acct-row[data-id="${acc.id}"] .acct-name`);
+    if(el){el.focus();document.execCommand('selectAll',false,null);}
+  },50);
+}
+function addStakeholder(accId){
+  const acc=accounts.find(a=>a.id===accId);
+  if(!acc) return;
+  acc.stakeholders.push({id:uid(),name:"New Stakeholder",role:"",rel:"New/cold",nextAction:"",notes:""});
+  renderTable();
+}
+function deleteSk(accId, skId){
+  const acc=accounts.find(a=>a.id===accId);
+  if(!acc) return;
+  acc.stakeholders=acc.stakeholders.filter(s=>s.id!==skId);
+  renderTable();
+}
+
+// ── DOC LINK ─────────────────────────────────────────────────────────────────
+function handleDocUrl(val){
+  const btn=document.getElementById('openDocBtn');
+  const v=val.trim();
+  if(v.startsWith('http')){
+    btn.href=v; btn.style.display='inline-block';
+  } else {
+    btn.style.display='none';
+  }
+}
+
+// ── EXPORT CSV ────────────────────────────────────────────────────────────────
+function exportCSV(){
+  let rows=[['Account','Tier','Status','Account Notes','Stakeholder Name','Role','Relationship','Next Action','Stakeholder Notes']];
+  accounts.forEach(a=>{
+    if(a.stakeholders.length){
+      a.stakeholders.forEach(s=>{
+        rows.push([a.name,a.tier,a.status,a.notes,s.name,s.role,s.rel,s.nextAction,s.notes]);
+      });
+    } else {
+      rows.push([a.name,a.tier,a.status,a.notes,'','','','','']);
+    }
+  });
+  const csv=rows.map(r=>r.map(c=>'"'+(c||'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download='NH_BD_Tracker.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+renderTable();
+</script>
+</body>
+</html>
